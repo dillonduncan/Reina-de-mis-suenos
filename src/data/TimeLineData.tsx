@@ -367,6 +367,13 @@ export const TimelineData: TimelineItem[] = [
     shortDescription: 'Mira, una mujer culta',
     fullStory: '',
     imageUrl: '/image/fandanguera.png',
+  }, {
+    id: '53',
+    date: '- 21 de Noviembre 2026',
+    title: 'Una Niña',
+    shortDescription: 'Una niña muy hermosaa',
+    fullStory: 'Besito pa mi',
+    videoUrl: '/video/una niña.mp4',
   }
 ];
 
