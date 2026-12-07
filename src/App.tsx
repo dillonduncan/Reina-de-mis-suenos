@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MagicWordModal } from './components/auth/MagicWordModal';
 import { Heart, PartyPopper } from 'lucide-react';
 import { TimeLine } from './components/timeline/TimeLine';
@@ -19,20 +19,27 @@ function App() {
   const [clickKey, setClickKey] = useState(0);
   const [showBirthdayBanner, setShowBirthdayBanner] = useState(true);
   const [showCumpleMesBanner, setShowCumpleMesBanner] = useState(true);
-  const BIRTHDAY_MONTH = 11;
+  const [showConstellation, setShowConstellation] = useState(false);
+  const [constellationRun, setConstellationRun] = useState(0);
+  const constellationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); const BIRTHDAY_MONTH = 11;
   const BIRTHDAY_DAY = 7;
-  const CUMPLIMOS_MES=4;
+  const CUMPLIMOS_MES = 4;
 
   const today = new Date();
   const isBirthdayToday =
     (today.getMonth() + 1) === BIRTHDAY_MONTH &&
     today.getDate() === BIRTHDAY_DAY;
 
-  const isCumpleMes=today.getDate()===CUMPLIMOS_MES;
+  const isCumpleMes = today.getDate() === CUMPLIMOS_MES;
 
   const handleUnlock = () => {
-    setShowCumpleMesBanner(true); // Se reinicia para que vuelva a salir al entrar
-    setShowBirthdayBanner(true); // Se reinicia para que vuelva a salir al entrar
+    if (constellationTimeoutRef.current) {
+      clearTimeout(constellationTimeoutRef.current);
+      constellationTimeoutRef.current = null;
+    }
+    setShowCumpleMesBanner(true);
+    setShowBirthdayBanner(true);
+    setShowConstellation(false);
     setIsUnlocked(true);
   };
 
@@ -101,33 +108,60 @@ function App() {
     "Tu sabes como se llama el doble de riesgo del agente 007? 014 JAJAAJAJJAJAJ",
     "Como se dice 'Misterio' en china? CHANCHANCHAN JAJAAJAJAJAJJ",
     "Quisiera ser pobre por un dia. Esto de serlo todos los dias ya esta canson"
-
   ];
+
   const mensajeCarta = `Jelou broder, ¿Como se siente mi niña? esto es un lugar donde puedes ver nuestra historia, para que nunca se te olvide cuanto te ama tu principe, para que sepas que aqui estare para cuidarte.
     Gracias por cada uno de estos momentos, gracias por tus caricias, gracias por tu amor.
     TE AMO, TE QUIERO Y TE EXTRAÑO, de aqui a las estrellas.
   `;
 
-  // Función para mostrar un mensaje aleatorio al hacer clic en la luna
   const handleMoonClick = () => {
     const randomMsg = moonMessages[Math.floor(Math.random() * moonMessages.length)];
     setCurrentMessage(randomMsg);
     setClickKey(prev => prev + 1);
 
-    // Ocultar el mensaje automáticamente después de 3.5 segundos
     setTimeout(() => {
       setCurrentMessage(null);
     }, 3500);
   };
+
+  const handleToggleConstellation = () => {
+    if (constellationTimeoutRef.current) {
+      clearTimeout(constellationTimeoutRef.current);
+    }
+
+    setConstellationRun((prev) => prev + 1);
+    setShowConstellation(true);
+
+    constellationTimeoutRef.current = setTimeout(() => {
+      setShowConstellation(false);
+      constellationTimeoutRef.current = null;
+    }, 3000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (constellationTimeoutRef.current) {
+        clearTimeout(constellationTimeoutRef.current);
+      }
+    };
+  }, []);
+
+
+
   return (
     <div className="min-h-screen text-magia-sky-100 font-sans relative overflow-hidden">
       {!isUnlocked && (
         <MagicWordModal onUnlock={handleUnlock} />
       )}
 
-      {/* Fondo mágico global */}
-      {isUnlocked && <SkyBackground />}
-
+      {/* Fondo mágico global con constelaciones activadas desde el corazón */}
+      {isUnlocked && (
+        <SkyBackground
+          showConstellation={showConstellation}
+          constellationRun={constellationRun}
+        />
+      )}
       {/* banner de cumpleaños*/}
       {isUnlocked && isBirthdayToday && showBirthdayBanner && (
         <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center px-4 bg-magia-dark/60 backdrop-blur-sm">
@@ -138,8 +172,7 @@ function App() {
             transition={{ type: "spring", stiffness: 250, damping: 20 }}
             className="pointer-events-auto relative p-8 rounded-3xl bg-linear-to-b from-[#1a0b2e] via-[#0d071b] to-[#120a24] border-2 border-amber-300 text-center max-w-md shadow-[0_0_60px_rgba(251,191,36,0.5)] overflow-hidden"
           >
-            <ConfettiRain /> {/* Lluvia de confeti */}
-            {/* Estrellitas de celebración flotando dentro del modal */}
+            <ConfettiRain />
             <div className="absolute -top-10 -left-10 w-32 h-32 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
             <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-pink-500/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -177,7 +210,7 @@ function App() {
             transition={{ type: "spring", stiffness: 250, damping: 20 }}
             className="pointer-events-auto relative p-8 rounded-3xl bg-linear-to-b from-[#1a0b2e] via-[#0d071b] to-[#120a24] border-2 border-red-500 text-center max-w-md shadow-[0_0_60px_rgba(244,114,182,0.4)] overflow-hidden"
           >
-            <HeartsRain /> {/* Lluvia de corazones */}           
+            <HeartsRain />
             <div className="absolute -top-10 -left-10 w-32 h-32 bg-sky-400/20 rounded-full blur-2xl pointer-events-none" />
             <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-red-500/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -204,7 +237,6 @@ function App() {
           </motion.div>
         </div>
       )}
-      
 
       {/* LUNA */}
       {isUnlocked && (
@@ -227,7 +259,6 @@ function App() {
       <AnimatePresence>
         {currentMessage && (
           <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center px-4">
-            {/* Contenedor del mensaje con desvanecido */}
             <motion.div
               key={clickKey}
               initial={{ opacity: 0, scale: 0.8, y: 20 }}
@@ -240,7 +271,6 @@ function App() {
                 {currentMessage}
               </p>
 
-              {/* Efecto de estrellitas estallando alrededor del mensaje */}
               {[...Array(6)].map((_, i) => {
                 const angle = (i * 360) / 6;
                 const distance = 60;
@@ -270,9 +300,20 @@ function App() {
           <VinylPlayer songs={playList} />
 
           <div className="flex flex-col items-center justify-center text-center mt-6 mb-12">
-            <div className="mb-6 p-4 rounded-full bg-magia-pink-500/10 border border-magia-pink-400/30 text-magia-pink-300 animate-pulse shadow-lg shadow-magia-pink-500/20">
-              <Heart className="w-12 h-12 fill-magia-pink-400 stroke-magia-pink-300" />
-            </div>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={handleToggleConstellation}
+              aria-label="Activar constelaciones en el cielo"
+              title="Toca para encender las constelaciones"
+              className={`cursor-pointer mb-6 p-4 rounded-full bg-magia-pink-500/10 border transition-all shadow-lg shadow-magia-pink-500/20 ${showConstellation
+                  ? 'border-amber-300/70 text-amber-200 ring-2 ring-pink-400/40'
+                  : 'border-magia-pink-400/30 text-magia-pink-300 animate-pulse'
+                }`}
+            >
+              <Heart className="w-12 h-12 fill-magia-pink-500 stroke-magia-pink-300" />
+            </motion.button>
 
             <h1 className="text-4xl md:text-6xl font-script text-magia-sky-100 mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
               Reina de mis sueños

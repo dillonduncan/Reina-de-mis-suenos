@@ -11,7 +11,7 @@ export const TimeLine: React.FC<TimelineProps> = ({ items }) => {
     const [selectedItem, setSelectedItem] = useState<TimelineItem | null>(null);
 
     return (
-        <div className="w-full max-w-4xl mx-auto px-4 py-8 md:py-12">
+        <div className="relative z-20 w-full max-w-4xl mx-auto px-4 py-8 md:py-12">
             {/*cabecera*/}
             <div className="text-center mb-10 md:mb-12">
                 <motion.div

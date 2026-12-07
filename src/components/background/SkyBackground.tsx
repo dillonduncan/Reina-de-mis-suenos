@@ -1,6 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
+interface SkyBackgroundProps {
+    showConstellation?: boolean;
+    constellationRun?: number;
+}
+
+interface ConstellationShape {
+    name: string;
+    nodes: { id: number; x: number; y: number }[];
+    edges: [number, number][];
+}
+
 const FourPointStar = ({ className = "w-4 h-4 text-amber-100", style = {} }) => (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style}>
         <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" />
@@ -21,7 +32,82 @@ const RealisticTulip = ({ colorClass, glowColor, height = "h-20" }: { colorClass
     </div>
 );
 
-export const SkyBackground: React.FC = () => {
+// Figuras de constelación ubicadas en la parte superior del cielo (y entre 6% y 30%)
+// Coordenadas dentro de un contenedor cuadrado (0 a 100 en X y Y)
+const CONSTELLATION_SHAPES: ConstellationShape[] = [
+    /* {
+      name: 'Corazón',
+      nodes: [
+        { id: 1, x: 50, y: 78 },   // Punta inferior
+        { id: 2, x: 24, y: 48 },   // Curva izquierda
+        { id: 3, x: 32, y: 24 },   // Lóbulo izquierdo
+        { id: 4, x: 50, y: 38 },   // Centro superior
+        { id: 5, x: 68, y: 24 },   // Lóbulo derecho
+        { id: 6, x: 76, y: 48 },   // Curva derecha
+      ],
+      edges: [
+        [1, 2],
+        [2, 3],
+        [3, 4],
+        [4, 5],
+        [5, 6],
+        [6, 1],
+      ],
+    }, */
+    {
+        name: 'Corona',
+        nodes: [
+            { id: 1, x: 20, y: 72 },   // Base izquierda
+            { id: 2, x: 14, y: 34 },   // Pico izquierdo
+            { id: 3, x: 36, y: 52 },   // Valle izquierdo
+            { id: 4, x: 50, y: 20 },   // Pico central
+            { id: 5, x: 64, y: 52 },   // Valle derecho
+            { id: 6, x: 86, y: 34 },   // Pico derecho
+            { id: 7, x: 80, y: 72 },   // Base derecha
+        ],
+        edges: [
+            [1, 2],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 6],
+            [6, 7],
+            [7, 1],
+        ],
+    },
+    {
+        name: 'Estrella',
+        nodes: [
+            { id: 1, x: 50, y: 14 },   // Punta arriba
+            { id: 2, x: 60, y: 38 },
+            { id: 3, x: 86, y: 40 },   // Punta derecha
+            { id: 4, x: 66, y: 56 },
+            { id: 5, x: 72, y: 82 },   // Punta abajo derecha
+            { id: 6, x: 50, y: 67 },
+            { id: 7, x: 28, y: 82 },   // Punta abajo izquierda
+            { id: 8, x: 34, y: 56 },
+            { id: 9, x: 14, y: 40 },   // Punta izquierda
+            { id: 10, x: 40, y: 38 },
+        ],
+        edges: [
+            [1, 2],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 6],
+            [6, 7],
+            [7, 8],
+            [8, 9],
+            [9, 10],
+            [10, 1],
+        ],
+    },
+];
+
+export const SkyBackground: React.FC<SkyBackgroundProps> = ({
+    showConstellation = false,
+    constellationRun = 0,
+}) => {
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
     useEffect(() => {
@@ -38,11 +124,137 @@ export const SkyBackground: React.FC = () => {
         };
     }, []);
 
+    // Cuando constellationRun es 1, toma el índice 0 (Corazón); en 2, Corona; en 3, Estrella, etc.
+    const shapeIndex =
+        constellationRun > 0
+            ? (constellationRun - 1) % CONSTELLATION_SHAPES.length
+            : 0;
+    const activeShape = CONSTELLATION_SHAPES[shapeIndex];
+
     return (
         <div
             style={{ transform: `translate3d(${mousePos.x}px, ${mousePos.y}px, 0px)` }}
             className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-linear-to-b from-[#05030a] via-[#0b0618] to-[#120a24] transition-transform duration-300 ease-out"
         >
+
+            {/* CONSTELACIÓN */}
+            <div className="absolute top-6 md:top-8 left-1/2 -translate-x-1/2 w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 aspect-square pointer-events-none">
+                <svg
+                    viewBox="0 0 100 100"
+                    className="w-full h-full pointer-events-none"
+                >
+                    {activeShape.edges.map(([fromId, toId], idx) => {
+                        const start = activeShape.nodes.find((n) => n.id === fromId);
+                        const end = activeShape.nodes.find((n) => n.id === toId);
+                        if (!start || !end) return null;
+
+                        return (
+                            <motion.line
+                                key={`${constellationRun}-edge-${idx}`}
+                                x1={start.x}
+                                y1={start.y}
+                                x2={end.x}
+                                y2={end.y}
+                                stroke="rgba(135, 206, 255)"
+                                strokeWidth="0.5"
+                                strokeDasharray="1.5 1"
+                                initial={{ pathLength: 0, opacity: 0 }}
+                                animate={{
+                                    pathLength: showConstellation ? 1 : 0,
+                                    opacity: showConstellation ? 1 : 0,
+                                }}
+                                transition={{
+                                    duration: showConstellation ? 0.55 : 0.35,
+                                    delay: showConstellation ? idx * 0.1 : 0,
+                                    ease: 'easeInOut',
+                                }}
+                            />
+                        );
+                    })}
+                </svg>
+
+                {activeShape.nodes.map((node, idx) => (
+                    <div
+                        key={`${constellationRun}-node-${node.id}`}
+                        style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                        className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.7, opacity: 0.25, rotate: 0 }}
+                            animate={{
+                                scale: showConstellation ? [0.9, 1.35, 1.1] : 0.7,
+                                opacity: showConstellation ? 1 : 0.25,
+                                rotate: showConstellation ? [0, 15, 0] : 0,
+                            }}
+                            transition={{
+                                duration: showConstellation ? 0.65 : 0.35,
+                                delay: showConstellation ? idx * 0.08 : 0,
+                                ease: 'easeOut',
+                            }}
+                            className="relative flex items-center justify-center"
+                        >
+                            {/* Halo de luz suave detrás de la estrella */}
+                            {showConstellation && (
+                                <span className="absolute w-7 h-7 rounded-full bg-amber-200/25 blur-sm animate-pulse" />
+                            )}
+
+                            {/* Estrella con rayitos */}
+                            <FourPointStar
+                                className={`transition-all duration-300 ${showConstellation
+                                    ? 'w-5 h-5 text-amber-100 drop-shadow-[0_0_10px_rgba(253,224,71,0.95)]'
+                                    : 'w-2.5 h-2.5 text-pink-200/45'
+                                    }`}
+                            />
+
+                            {/* Destello secundario diagonal sutil cuando está activa */}
+                            {showConstellation && (
+                                <FourPointStar className="absolute w-3.5 h-3.5 text-magia-pink-200/80 rotate-45 drop-shadow-[0_0_6px_rgba(244,114,182,0.85)]" />
+                            )}
+                        </motion.div>
+                    </div>
+                ))}
+            </div>
+
+            {activeShape.nodes.map((node, idx) => (
+                <div
+                    key={`${constellationRun}-node-${node.id}`}
+                    style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                >
+                    <motion.div
+                        initial={{ scale: 0.7, opacity: 0.25, rotate: 0 }}
+                        animate={{
+                            scale: showConstellation ? [0.9, 1.35, 1.1] : 0.7,
+                            opacity: showConstellation ? 1 : 0.25,
+                            rotate: showConstellation ? [0, 15, 0] : 0,
+                        }}
+                        transition={{
+                            duration: showConstellation ? 0.65 : 0.35,
+                            delay: showConstellation ? idx * 0.08 : 0,
+                            ease: 'easeOut',
+                        }}
+                        className="relative flex items-center justify-center"
+                    >
+                        {/* Halo de luz suave detrás de la estrella */}
+                        {showConstellation && (
+                            <span className="absolute w-7 h-7 rounded-full bg-sky-200/25 blur-sm animate-pulse" />
+                        )}
+
+                        {/* Estrella con rayitos */}
+                        <FourPointStar
+                            className={`transition-all duration-300 ${showConstellation
+                                    ? 'w-5 h-5 text-sky-100 drop-shadow-[0_0_10px_rgba(135, 206, 255,0.95)]'
+                                    : 'w-2.5 h-2.5 text-sky-200/45'
+                                }`}
+                        />
+
+                        {/* Destello secundario diagonal sutil cuando está activa */}
+                        {showConstellation && (
+                            <FourPointStar className="absolute w-3.5 h-3.5 text-magia-sky-200/80 rotate-45 drop-shadow-[0_0_6px_rgba(135, 206, 255,0.85)]" />
+                        )}
+                    </motion.div>
+                </div>
+            ))}
 
             {/* ESTRELLAS */}
             <motion.div animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }} transition={{ repeat: Infinity, duration: 3 }} className="absolute top-12 left-1/6">
