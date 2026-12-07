@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, SkipForward, Disc, Music, ChevronUp, ChevronDown } from 'lucide-react';
 import type { Song } from '../../types';
+import { VinylTonearm } from './VinylTonearmProps';
 
 interface VinylPlayerProps {
     songs: Song[];
@@ -86,7 +87,7 @@ export const VinylPlayer: React.FC<VinylPlayerProps> = ({ songs }) => {
                         </div>
 
                         {/* Mini Vinilo Giratorio */}
-                        <div className="relative w-32 h-32 flex items-center justify-center my-1">
+                        <div className="relative w-38 h-38 flex items-center justify-center my-1">
                             <motion.div
                                 animate={{ rotate: isPlaying ? 360 : 0 }}
                                 transition={{
@@ -115,6 +116,10 @@ export const VinylPlayer: React.FC<VinylPlayerProps> = ({ songs }) => {
                                     <div className="absolute w-2.5 h-2.5 rounded-full bg-magia-dark border border-magia-pink-300" />
                                 </div>
                             </motion.div>
+
+                            <div className="absolute -top-4 -right-2 md:-right-6">
+                                <VinylTonearm isPlaying={isPlaying} />
+                            </div>
                         </div>
 
                         {/* Información de la Canción */}
