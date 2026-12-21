@@ -398,7 +398,7 @@ export const TimelineData: TimelineItem[] = [
   }, {
     id: '57',
     date: '- 20 de Diciembre 2026',
-    title: 'Ayapel',
+    title: 'Ayapel dia 2',
     shortDescription: '',
     fullStory: '',
     videoUrl: '/video/ayapel.mp4',
