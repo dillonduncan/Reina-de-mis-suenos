@@ -374,6 +374,34 @@ export const TimelineData: TimelineItem[] = [
     shortDescription: 'Una niña muy hermosaa',
     fullStory: 'Besito pa mi',
     videoUrl: '/video/una niña.mp4',
+  }, {
+    id: '54',
+    date: '- 14 de Diciembre 2026',
+    title: 'Un Dia de Playiita',
+    shortDescription: '',
+    fullStory: '',
+    imageUrl: '/image/playa.jpeg',
+  }, {
+    id: '55',
+    date: '- 17 de Diciembre 2026',
+    title: 'Uñiitaaasssss',
+    shortDescription: 'Uñitassssss',
+    fullStory: '',
+    imageUrl: '/image/uñitas.jpeg',
+  }, {
+    id: '56',
+    date: '- 19 de Diciembre 2026',
+    title: 'Ayapel',
+    shortDescription: 'Desbloqueando un nuevo lugar del mapa',
+    fullStory: '',
+    imageUrl: '/image/ayapel.jpeg',
+  }, {
+    id: '57',
+    date: '- 20 de Diciembre 2026',
+    title: 'Ayapel',
+    shortDescription: '',
+    fullStory: '',
+    videoUrl: '/video/ayapel.mp4',
   }
 ];
 
