@@ -12,6 +12,13 @@ import { SkyBackground } from './components/background/SkyBackground';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ConfettiRain } from './components/ui/ConfettiRain';
 import { HeartsRain } from './components/ui/HeartsRain';
+import type { TimelineItem } from './types';
+import {
+  fetchTimelineItems,
+  createTimeLineItem,
+  type NewTimelineItem
+} from './services/timeLineService';
+
 
 function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -21,6 +28,7 @@ function App() {
   const [showCumpleMesBanner, setShowCumpleMesBanner] = useState(true);
   const [showConstellation, setShowConstellation] = useState(false);
   const [constellationRun, setConstellationRun] = useState(0);
+  const [timelineItems, setTimelineItems] = useState<TimelineItem[]>(TimelineData);
   const constellationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); const BIRTHDAY_MONTH = 11;
   const BIRTHDAY_DAY = 7;
   const CUMPLIMOS_MES = 4;
@@ -137,6 +145,32 @@ function App() {
       setShowConstellation(false);
       constellationTimeoutRef.current = null;
     }, 3000);
+  };
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+
+    let active = true;
+
+    fetchTimelineItems()
+      .then((remoteItems) => {
+        if (!active) return;
+        if (remoteItems.length > 0) {
+          setTimelineItems(remoteItems);
+        }
+      })
+      .catch((err) => {
+        console.error('Error cargando items desde Firestore:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isUnlocked]);
+
+  const handleAddTimelineItem = async (newItem: NewTimelineItem) => {
+    const saved = await createTimeLineItem(newItem);
+    setTimelineItems((prev) => [...prev, saved]);
   };
 
   useEffect(() => {
@@ -308,8 +342,8 @@ function App() {
               aria-label="Activar constelaciones en el cielo"
               title="Toca para encender las constelaciones"
               className={`cursor-pointer mb-6 p-4 rounded-full bg-magia-pink-500/10 border transition-all shadow-lg shadow-magia-pink-500/20 ${showConstellation
-                  ? 'border-amber-300/70 text-amber-200 ring-2 ring-pink-400/40'
-                  : 'border-magia-pink-400/30 text-magia-pink-300 animate-pulse'
+                ? 'border-amber-300/70 text-amber-200 ring-2 ring-pink-400/40'
+                : 'border-magia-pink-400/30 text-magia-pink-300 animate-pulse'
                 }`}
             >
               <Heart className="w-12 h-12 fill-magia-pink-500 stroke-magia-pink-300" />

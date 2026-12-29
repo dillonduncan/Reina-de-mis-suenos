@@ -179,6 +179,7 @@ export const TimeLine: React.FC<TimelineProps> = ({ items }) => {
                     </motion.div>
                 )}
             </AnimatePresence>
+            
         </div>
     )
 }
