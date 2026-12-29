@@ -181,7 +181,7 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                 whileTap={{ scale: 0.94 }}
                 onClick={() => setIsAddModalOpen(true)}
                 aria-label="Agregar momento a la línea del tiempo"
-                className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3.5 rounded-full bg-linear-to-r from-magia-pink-500 to-amber-400 text-magia-dark font-bold shadow-[0_0_25px_rgba(244,114,182,0.5)] hover:brightness-110 transition-all cursor-pointer"
+                className="fixed bottom-24 right-4 sm:right-6 z-50 flex items-center gap-2 px-4 py-3.5 rounded-full bg-linear-to-r from-magia-pink-500 to-amber-400 text-magia-dark font-bold shadow-[0_0_25px_rgba(244,114,182,0.5)] hover:brightness-110 transition-all cursor-pointer"
             >
                 <Plus className="w-5 h-5 stroke-[2.5]" />
                 <span className="text-xs md:text-sm hidden sm:inline">Nuevo momento</span>
