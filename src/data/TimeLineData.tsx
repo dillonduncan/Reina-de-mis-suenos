@@ -416,13 +416,6 @@ export const TimelineData: TimelineItem[] = [
     shortDescription: '',
     fullStory: '',
     imageUrl: '/image/cabellito.jpeg',
-  }, {
-    id: '60',
-    date: '- 26 de Diciembre 2026',
-    title: 'Fiesta de la Boda',
-    shortDescription: 'Con la pupila🥵',
-    fullStory: '',
-    imageUrl: '/image/boda.jpeg',
   }
 ];
 

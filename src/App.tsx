@@ -360,7 +360,7 @@ function App() {
             </p>
           </div>
 
-          <TimeLine items={TimelineData} />
+          <TimeLine items={timelineItems} onAddItem={handleAddTimelineItem} />
 
           <Cartita
             destinataria='Reina de mis Sueños'
