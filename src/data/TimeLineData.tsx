@@ -402,6 +402,27 @@ export const TimelineData: TimelineItem[] = [
     shortDescription: '',
     fullStory: '',
     videoUrl: '/video/ayapel 2.mp4',
+  }, {
+    id: '58',
+    date: '- 24 de Diciembre 2026',
+    title: '24',
+    shortDescription: 'Mira como se pasea ese cabello por las calles de chimá',
+    fullStory: '',
+    videoUrl: '/video/24.mp4',
+  }, {
+    id: '59',
+    date: '-Cabellito',
+    title: 'Mira que cabellito mas hermoso',
+    shortDescription: '',
+    fullStory: '',
+    imageUrl: '/image/cabellito.jpeg',
+  }, {
+    id: '60',
+    date: '- 26 de Diciembre 2026',
+    title: 'Fiesta de la Boda',
+    shortDescription: 'Con la pupila🥵',
+    fullStory: '',
+    imageUrl: '/image/boda.jpeg',
   }
 ];
 
