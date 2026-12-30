@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, Calendar, Sparkles, X, BookOpen, Plus } from 'lucide-react';
 import type { TimelineItem } from '../../types';
-import { uploadTimelineImage } from "../../services/mediaService";
+import { uploadTimelineMedia } from "../../services/mediaService";
 import type { NewTimelineItem } from '../../services/timeLineService';
 
 interface TimelineProps {
@@ -19,31 +19,29 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
     const [date, setDate] = useState('');
     const [shortDescription, setShortDescription] = useState('');
     const [fullStory, setFullStory] = useState('');
-    const [imageFile, setImageFile] = useState<File | null>(null);
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
-    const [videoUrl, setVideoUrl] = useState('');
+    const [mediaFile, setMediaFile] = useState<File | null>(null);
+    const [mediaPreview, setMediaPreview] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
     useEffect(() => {
         return () => {
-            if (imagePreview) {
-                URL.revokeObjectURL(imagePreview);
+            if (mediaPreview) {
+                URL.revokeObjectURL(mediaPreview);
             }
         };
-    }, [imagePreview]);
+    }, [mediaPreview]);
 
     const resetAddForm = () => {
-        if (imagePreview) {
-            URL.revokeObjectURL(imagePreview);
+        if (mediaPreview) {
+            URL.revokeObjectURL(mediaPreview);
         }
         setTitle('');
         setDate('');
         setShortDescription('');
         setFullStory('');
-        setImageFile(null);
-        setImagePreview(null);
-        setVideoUrl('');
+        setMediaFile(null);
+        setMediaPreview(null);
         setSubmitError(null);
     };
 
@@ -53,13 +51,13 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
         setIsAddModalOpen(false);
     };
 
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0] ?? null;
-        if (imagePreview) {
-            URL.revokeObjectURL(imagePreview);
+        if (mediaPreview) {
+            URL.revokeObjectURL(mediaPreview);
         }
-        setImageFile(file);
-        setImagePreview(file ? URL.createObjectURL(file) : null);
+        setMediaFile(file);
+        setMediaPreview(file ? URL.createObjectURL(file) : null);
     };
 
     const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -75,31 +73,42 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
         setSubmitError(null);
 
         try {
-            const uploadedImageUrl = imageFile
-                ? await uploadTimelineImage(imageFile)
-                : undefined;
+            let uploadedImageUrl: string | undefined;
+            let uploadedVideoUrl: string | undefined;
+
+            if (mediaFile) {
+                const uploaded = await uploadTimelineMedia(mediaFile);
+                if (uploaded.resourceType === 'video') {
+                    uploadedVideoUrl = uploaded.url;
+                } else {
+                    uploadedImageUrl = uploaded.url;
+                }
+            }
 
             await onAddItem({
                 date: cleanDate,
                 title: cleanTitle,
                 shortDescription: cleanShort,
                 fullStory: fullStory.trim() || cleanShort,
-                imageUrl: uploadedImageUrl,
-                videoUrl: videoUrl.trim() || undefined,
+                ...(uploadedImageUrl ? { imageUrl: uploadedImageUrl } : {}),
+                ...(uploadedVideoUrl ? { videoUrl: uploadedVideoUrl } : {}),
             });
 
             resetAddForm();
             setIsAddModalOpen(false);
         } catch (err) {
             console.error('Error guardando momento:', err);
-            setSubmitError('No se pudo subir la foto o guardar en Firestore. Revisa tu conexión o reglas.');
+            setSubmitError('No se pudo subir la foto o el video, o guardar en Firestore. Revisa tu conexión o reglas.');
         } finally {
             setIsSaving(false);
         }
-    }
+    };
+
+    const isVideoPreview = Boolean(mediaFile?.type.startsWith('video/'));
+
     return (
         <div className="relative z-20 w-full max-w-4xl mx-auto px-4 py-8 md:py-12">
-            {/*cabecera*/}
+            {/* cabecera */}
             <div className="text-center mb-10 md:mb-12">
                 <motion.div
                     initial={{ scale: 0 }}
@@ -115,9 +124,9 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                 </p>
             </div>
 
-            {/*contenedor linea del tiempo*/}
+            {/* contenedor linea del tiempo */}
             <div className='relative border-l-2 border-magia-pink-500/30 ml-4 md:ml-0 md:border-l-0'>
-                {/*linea central para escritorio*/}
+                {/* linea central para escritorio */}
                 <div className="hidden md:block absolute left-1/2 transform -translate-x-1/2 h-full w-0.5 bg-linear-to-b from-magia-pink-500/50 via-magia-sky-400/30 to-transparent" />
 
                 <div className="space-y-8 md:space-y-12">
@@ -130,10 +139,9 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true, margin: '-50px' }}
                                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                                className={`relative flex flex-col md:flex-row items-center w-full ${isEven ? "md:flex-row-reverse" : ""
-                                    }`}
+                                className={`relative flex flex-col md:flex-row items-center w-full ${isEven ? "md:flex-row-reverse" : ""}`}
                             >
-                                {/* tarjeta interactiva (ocupa la mitad en escritorio) */}
+                                {/* tarjeta interactiva */}
                                 <div className="ml-8 md:ml-0 md:w-1/2 md:px-8 w-full">
                                     <motion.div
                                         whileHover={{ scale: 1.02 }}
@@ -160,12 +168,12 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                                     </motion.div>
                                 </div>
 
-                                {/* nodo corazon (alineado al borde en movil y al centro exacto en escritorio) */}
+                                {/* nodo corazon */}
                                 <div className="absolute -left-5.25 md:left-1/2 md:-translate-x-1/2 top-6 flex items-center justify-center w-10 h-10 rounded-full bg-magia-dark border-2 border-magia-pink-400 text-magia-pink-300 shadow-lg shadow-magia-pink-600/30 z-10">
                                     <Heart className='w-4 h-4 fill-magia-red-400' />
                                 </div>
 
-                                {/* espacio vacío para balancear el diseño en escritorio */}
+                                {/* espacio vacío para balancear */}
                                 <div className="hidden md:block md:w-1/2" />
                             </motion.div>
                         );
@@ -174,7 +182,6 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
             </div>
 
             {/* Botón para abrir modal de creación */}
-
             <motion.button
                 type="button"
                 whileHover={{ scale: 1.07 }}
@@ -187,7 +194,7 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                 <span className="text-xs md:text-sm hidden sm:inline">Nuevo momento</span>
             </motion.button>
 
-            {/* Modal para agregar nuevo momento con foto */}
+            {/* Modal para agregar nuevo momento con foto o video */}
             <AnimatePresence>
                 {isAddModalOpen && (
                     <motion.div
@@ -221,7 +228,7 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                                 </h3>
                             </div>
                             <p className="text-xs text-magia-sky-200/75 mb-5">
-                                La foto se sube a la nube y el momento queda guardado para todos los dispositivos.
+                                Sube una foto o un video a la nube y el momento quedará guardado para todos los dispositivos.
                             </p>
 
                             <form onSubmit={handleCreateSubmit} className="space-y-3.5 text-left">
@@ -282,34 +289,30 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
 
                                 <div>
                                     <label className="block text-xs font-semibold text-magia-sky-100 mb-1">
-                                        Foto del momento (opcional)
+                                        Foto o video del momento (opcional)
                                     </label>
                                     <input
                                         type="file"
-                                        accept="image/*"
-                                        onChange={handleImageChange}
+                                        accept="image/*,video/*"
+                                        onChange={handleMediaChange}
                                         className="w-full text-xs text-magia-sky-200 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-magia-pink-500/20 file:text-magia-pink-200 hover:file:bg-magia-pink-500/30 cursor-pointer"
                                     />
-                                    {imagePreview && (
-                                        <img
-                                            src={imagePreview}
-                                            alt="Vista previa"
-                                            className="mt-2 h-32 w-full object-cover rounded-xl border border-magia-pink-400/30"
-                                        />
+                                    {mediaPreview && (
+                                        isVideoPreview ? (
+                                            <video
+                                                src={mediaPreview}
+                                                controls
+                                                playsInline
+                                                className="mt-2 h-40 w-full object-cover rounded-xl border border-magia-pink-400/30 bg-black"
+                                            />
+                                        ) : (
+                                            <img
+                                                src={mediaPreview}
+                                                alt="Vista previa"
+                                                className="mt-2 h-32 w-full object-cover rounded-xl border border-magia-pink-400/30"
+                                            />
+                                        )
                                     )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-semibold text-magia-sky-100 mb-1">
-                                        URL de video (opcional)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={videoUrl}
-                                        onChange={(e) => setVideoUrl(e.target.value)}
-                                        placeholder="https://..."
-                                        className="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-magia-pink-400/30 text-xs text-magia-sky-100 placeholder:text-magia-sky-200/40 focus:outline-none focus:border-magia-pink-400"
-                                    />
                                 </div>
 
                                 {submitError && (
@@ -376,16 +379,12 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                                 <X className="w-5 h-5" />
                             </button>
 
-                            {/* Contenedor Multimedia */}
                             {(selectedItem.videoUrl || selectedItem.imageUrl) && (
                                 <div className="relative my-2 shrink-0 flex items-center justify-center">
-                                    {/* Resplandor atrás */}
                                     <div className="absolute w-48 h-48 md:w-56 md:h-56 bg-magia-pink-500/30 rounded-full blur-xl animate-pulse" />
 
-                                    {/* Marco con forma de corazón */}
                                     <div className="relative w-48 h-44 md:w-56 md:h-52 overflow-hidden">
                                         {selectedItem.videoUrl ? (
-                                            /* Video */
                                             <video
                                                 src={selectedItem.videoUrl}
                                                 autoPlay
@@ -399,7 +398,6 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                                                 }}
                                             />
                                         ) : (
-                                            /* Imagen estática*/
                                             <img
                                                 src={selectedItem.imageUrl}
                                                 alt={selectedItem.title}
@@ -434,7 +432,6 @@ export const TimeLine: React.FC<TimelineProps> = ({ items, onAddItem }) => {
                     </motion.div>
                 )}
             </AnimatePresence>
-
         </div>
-    )
-}
+    );
+};
