@@ -6,10 +6,18 @@ interface CloudinaryUploadResponse {
   error?: { message?: string };
 }
 
-export async function uploadTimelineImage(file: File): Promise<string> {
+export interface UploadedTimelineMedia {
+  url: string;
+  resourceType: 'image' | 'video';
+}
+
+export async function uploadTimelineMedia(file: File): Promise<UploadedTimelineMedia> {
   if (!CLOUD_NAME || !UPLOAD_PRESET) {
     throw new Error('Faltan VITE_CLOUDINARY_CLOUD_NAME o VITE_CLOUDINARY_UPLOAD_PRESET.');
   }
+
+  const isVideo = file.type.startsWith('video/');
+  const resourceType: 'image' | 'video' = isVideo ? 'video' : 'image';
 
   const formData = new FormData();
   formData.append('file', file);
@@ -17,16 +25,21 @@ export async function uploadTimelineImage(file: File): Promise<string> {
   formData.append('folder', 'reina-de-mis-suenos/timeline');
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`,
     { method: 'POST', body: formData }
   );
 
   const data = (await response.json()) as CloudinaryUploadResponse;
   if (!response.ok || !data.secure_url) {
-    throw new Error(data.error?.message || 'Error subiendo a Cloudinary.');
+    throw new Error(data.error?.message || `Error subiendo ${resourceType} a Cloudinary.`);
   }
 
-  return data.secure_url;
+  return { url: data.secure_url, resourceType };
+}
+
+export async function uploadTimelineImage(file: File): Promise<string> {
+  const { url } = await uploadTimelineMedia(file);
+  return url;
 }
 
 export async function uploadLocalAssetToCloudinary(
@@ -39,7 +52,6 @@ export async function uploadLocalAssetToCloudinary(
     );
   }
 
-  // Si ya es URL remota (Cloudinary, YouTube, Drive, etc.), no la vuelvas a subir
   if (/^https?:\/\//i.test(assetPath)) {
     return assetPath;
   }
