@@ -305,8 +305,8 @@ function App() {
         </motion.div>
       )}
 
-      {/* Botón temporal de importación a Firestore (solo en DEV) */}
-      {isUnlocked && import.meta.env.DEV && (
+     {/* Botón temporal de importación a Firestore (solo en DEV) */}
+      {/*{isUnlocked && import.meta.env.DEV && (
         <button
           type="button"
           onClick={async () => {
@@ -321,7 +321,7 @@ function App() {
         >
           Importar 59 a Firestore
         </button>
-      )}
+      )}*/}
 
       {/* mensaje con estrellitas */}
       <AnimatePresence>
