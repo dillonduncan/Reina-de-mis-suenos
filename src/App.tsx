@@ -12,14 +12,13 @@ import { SkyBackground } from './components/background/SkyBackground';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ConfettiRain } from './components/ui/ConfettiRain';
 import { HeartsRain } from './components/ui/HeartsRain';
-import { runMediaMigrationToCloudinary } from './utils/migrateTimelineAssets';
 import type { TimelineItem } from './types';
 import {
   fetchTimelineItems,
   createTimeLineItem,
-  type NewTimelineItem
+  type NewTimelineItem,
 } from './services/timeLineService';
-
+import { importTimelineToFirestore } from './utils/importTimelineToFirestore';
 
 function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -30,7 +29,9 @@ function App() {
   const [showConstellation, setShowConstellation] = useState(false);
   const [constellationRun, setConstellationRun] = useState(0);
   const [timelineItems, setTimelineItems] = useState<TimelineItem[]>(TimelineData);
-  const constellationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); const BIRTHDAY_MONTH = 11;
+  const constellationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const BIRTHDAY_MONTH = 11;
   const BIRTHDAY_DAY = 7;
   const CUMPLIMOS_MES = 4;
 
@@ -127,7 +128,7 @@ function App() {
   const handleMoonClick = () => {
     const randomMsg = moonMessages[Math.floor(Math.random() * moonMessages.length)];
     setCurrentMessage(randomMsg);
-    setClickKey(prev => prev + 1);
+    setClickKey((prev) => prev + 1);
 
     setTimeout(() => {
       setCurrentMessage(null);
@@ -156,8 +157,23 @@ function App() {
     fetchTimelineItems()
       .then((remoteItems) => {
         if (!active) return;
-        if (remoteItems.length > 0) {
-          setTimelineItems(remoteItems);
+
+        const mergedById = new Map<string, TimelineItem>();
+
+        for (const localItem of TimelineData) {
+          mergedById.set(String(localItem.id), localItem);
+        }
+
+        for (const remoteItem of remoteItems) {
+          mergedById.set(String(remoteItem.id), remoteItem);
+        }
+
+        const mergedItems = Array.from(mergedById.values()).sort(
+          (a, b) => Number(a.id) - Number(b.id)
+        );
+
+        if (mergedItems.length > 0) {
+          setTimelineItems(mergedItems);
         }
       })
       .catch((err) => {
@@ -182,8 +198,6 @@ function App() {
     };
   }, []);
 
-
-
   return (
     <div className="min-h-screen text-magia-sky-100 font-sans relative overflow-hidden">
       {!isUnlocked && (
@@ -197,7 +211,8 @@ function App() {
           constellationRun={constellationRun}
         />
       )}
-      {/* banner de cumpleaños*/}
+
+      {/* banner de cumpleaños */}
       {isUnlocked && isBirthdayToday && showBirthdayBanner && (
         <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center px-4 bg-magia-dark/60 backdrop-blur-sm">
           <motion.div
@@ -235,7 +250,7 @@ function App() {
         </div>
       )}
 
-      {/* banner de cumple mes*/}
+      {/* banner de cumple mes */}
       {isUnlocked && isCumpleMes && showCumpleMesBanner && (
         <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center px-4 bg-magia-dark/60 backdrop-blur-sm">
           <motion.div
@@ -271,13 +286,11 @@ function App() {
             </motion.button>
           </motion.div>
         </div>
-      )
-      }
+      )}
 
       {/* LUNA */}
       {isUnlocked && (
-
-        < motion.div
+        <motion.div
           whileHover={{ scale: 1.15 }}
           whileTap={{ rotate: [0, -6, 6, -6, 6, 0], scale: 1.05 }}
           transition={{ type: "spring", stiffness: 300, damping: 15 }}
@@ -290,37 +303,27 @@ function App() {
             className="w-full h-full object-contain filter brightness-110 contrast-105 pointer-events-none"
           />
         </motion.div>
-      )
-      }
+      )}
 
-      {/* Botón temporal de migración (solo en DEV) */}
+      {/* Botón temporal de importación a Firestore (solo en DEV) */}
       {isUnlocked && import.meta.env.DEV && (
         <button
           type="button"
           onClick={async () => {
-            const report = await runMediaMigrationToCloudinary((curr, total, label) => {
-              console.log(`[Migración ${curr}/${total}] ${label}`);
-            });
-            console.log('JSON MIGRADO:', JSON.stringify(report.items, null, 2));
-            console.warn('Errores de migración:', report.errors);
-
-            const blob = new Blob([JSON.stringify(report.items, null, 2)], {
-              type: 'application/json',
-            });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'timeline-migrado.json';
-            a.click();
-            URL.revokeObjectURL(url);
+            const { default: migratedItems } = await import('./data/timeline-migrado.json');
+            const report = await importTimelineToFirestore(
+              migratedItems as TimelineItem[],
+              (curr, total, title) => console.log(`[Firestore ${curr}/${total}] ${title}`)
+            );
+            console.log('Importados:', report.imported, 'Errores:', report.errors);
           }}
-          className="fixed bottom-4 left-4 z-50 px-3 py-2 rounded-lg bg-amber-400 text-black text-xs font-bold shadow-lg cursor-pointer"
+          className="fixed bottom-4 left-4 z-50 px-3 py-2 rounded-lg bg-emerald-400 text-black text-xs font-bold shadow-lg cursor-pointer"
         >
-          Migrar media a Cloudinary
+          Importar 59 a Firestore
         </button>
       )}
 
-      {/*mensaje con estrellitas */}
+      {/* mensaje con estrellitas */}
       <AnimatePresence>
         {currentMessage && (
           <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center px-4">
@@ -358,51 +361,49 @@ function App() {
       </AnimatePresence>
 
       {/* Contenido principal */}
-      {
-        isUnlocked && (
-          <main className="pb-72 w-full relative z-10 flex flex-col items-center pt-8 px-4">
-            <RelacionCounter startDate='2025-07-04T14:00:00' />
-            <LogoutButton onLogout={() => setIsUnlocked(false)} />
-            <VinylPlayer songs={playList} />
+      {isUnlocked && (
+        <main className="pb-72 w-full relative z-10 flex flex-col items-center pt-8 px-4">
+          <RelacionCounter startDate='2025-07-04T14:00:00' />
+          <LogoutButton onLogout={() => setIsUnlocked(false)} />
+          <VinylPlayer songs={playList} />
 
-            <div className="flex flex-col items-center justify-center text-center mt-6 mb-12">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.94 }}
-                onClick={handleToggleConstellation}
-                aria-label="Activar constelaciones en el cielo"
-                title="Toca para encender las constelaciones"
-                className={`cursor-pointer mb-6 p-4 rounded-full bg-magia-pink-500/10 border transition-all shadow-lg shadow-magia-pink-500/20 ${showConstellation
-                  ? 'border-amber-300/70 text-amber-200 ring-2 ring-pink-400/40'
-                  : 'border-magia-pink-400/30 text-magia-pink-300 animate-pulse'
-                  }`}
-              >
-                <Heart className="w-12 h-12 fill-magia-pink-500 stroke-magia-pink-300" />
-              </motion.button>
+          <div className="flex flex-col items-center justify-center text-center mt-6 mb-12">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={handleToggleConstellation}
+              aria-label="Activar constelaciones en el cielo"
+              title="Toca para encender las constelaciones"
+              className={`cursor-pointer mb-6 p-4 rounded-full bg-magia-pink-500/10 border transition-all shadow-lg shadow-magia-pink-500/20 ${showConstellation
+                ? 'border-amber-300/70 text-amber-200 ring-2 ring-pink-400/40'
+                : 'border-magia-pink-400/30 text-magia-pink-300 animate-pulse'
+                }`}
+            >
+              <Heart className="w-12 h-12 fill-magia-pink-500 stroke-magia-pink-300" />
+            </motion.button>
 
-              <h1 className="text-4xl md:text-6xl font-script text-magia-sky-100 mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
-                Reina de mis sueños
-              </h1>
-              <p className="text-magia-sky-200/90 max-w-md mb-2 text-sm md:text-base font-medium drop-shadow">
-                Bienvenida a la Patria Milagro. Mentiiraaaa.
-              </p>
-              <p className="text-magia-sky-200/90 max-w-md text-sm md:text-base font-medium drop-shadow">
-                Bienvenida a Nuestra Linea del Tiempo, Mi Niña.
-              </p>
-            </div>
+            <h1 className="text-4xl md:text-6xl font-script text-magia-sky-100 mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+              Reina de mis sueños
+            </h1>
+            <p className="text-magia-sky-200/90 max-w-md mb-2 text-sm md:text-base font-medium drop-shadow">
+              Bienvenida a la Patria Milagro. Mentiiraaaa.
+            </p>
+            <p className="text-magia-sky-200/90 max-w-md text-sm md:text-base font-medium drop-shadow">
+              Bienvenida a Nuestra Linea del Tiempo, Mi Niña.
+            </p>
+          </div>
 
-            <TimeLine items={timelineItems} onAddItem={handleAddTimelineItem} />
+          <TimeLine items={timelineItems} onAddItem={handleAddTimelineItem} />
 
-            <Cartita
-              destinataria='Reina de mis Sueños'
-              remitente='Miguel'
-              mensaje={mensajeCarta}
-            />
-          </main>
-        )
-      }
-    </div >
+          <Cartita
+            destinataria='Reina de mis Sueños'
+            remitente='Miguel'
+            mensaje={mensajeCarta}
+          />
+        </main>
+      )}
+    </div>
   );
 }
 
