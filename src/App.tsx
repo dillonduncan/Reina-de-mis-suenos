@@ -18,7 +18,6 @@ import {
   createTimeLineItem,
   type NewTimelineItem,
 } from './services/timeLineService';
-import { importTimelineToFirestore } from './utils/importTimelineToFirestore';
 
 function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
