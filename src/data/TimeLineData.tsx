@@ -366,7 +366,7 @@ export const TimelineData: TimelineItem[] = [
     title: 'Una Mujer Fandanguera',
     shortDescription: 'Mira, una mujer culta',
     fullStory: '',
-    imageUrl: '/image/fandanguera.png',
+    imageUrl: '/image/fandanguera.jpg',
   }, {
     id: '53',
     date: '- 21 de Noviembre 2026',
