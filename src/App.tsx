@@ -19,6 +19,54 @@ import {
   type NewTimelineItem,
 } from './services/timeLineService';
 
+type TimelineItemWithMeta = TimelineItem & {
+  createdAt?: unknown;
+};
+
+const toMillis = (value: unknown): number | null => {
+  if (value == null) return null;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'object' && 'toMillis' in value) {
+    const fn = (value as { toMillis?: () => number }).toMillis;
+    return typeof fn === 'function' ? fn() : null;
+  }
+  const parsed = Date.parse(String(value));
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
+const isNumericId = (id: string | number): boolean => /^\d+$/.test(String(id).trim());
+
+const sortTimelineNewestFirst = (a: TimelineItem, b: TimelineItem): number => {
+  const itemA = a as TimelineItemWithMeta;
+  const itemB = b as TimelineItemWithMeta;
+
+  const aIsNum = isNumericId(a.id);
+  const bIsNum = isNumericId(b.id);
+
+  const timeA = toMillis(itemA.createdAt);
+  const timeB = toMillis(itemB.createdAt);
+
+  // 1. Si ambos tienen createdAt, el más reciente va primero
+  if (timeA !== null && timeB !== null && timeA !== timeB) {
+    return timeB - timeA;
+  }
+
+  // 2. Si uno es nuevo con timestamp y el otro es histórico sin timestamp, el nuevo va arriba
+  if (!aIsNum && timeA !== null && bIsNum && timeB === null) return -1;
+  if (!bIsNum && timeB !== null && aIsNum && timeA === null) return 1;
+
+  // 3. Históricos numéricos (1..59): de mayor a menor (59 arriba, 1 al fondo)
+  if (aIsNum && bIsNum) {
+    return Number(b.id) - Number(a.id);
+  }
+
+  // 4. IDs de Firestore sin createdAt van por encima de los históricos
+  if (!aIsNum && bIsNum) return -1;
+  if (aIsNum && !bIsNum) return 1;
+
+  return String(b.id).localeCompare(String(a.id));
+};
+
 function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [currentMessage, setCurrentMessage] = useState<string | null>(null);
@@ -27,7 +75,9 @@ function App() {
   const [showCumpleMesBanner, setShowCumpleMesBanner] = useState(true);
   const [showConstellation, setShowConstellation] = useState(false);
   const [constellationRun, setConstellationRun] = useState(0);
-  const [timelineItems, setTimelineItems] = useState<TimelineItem[]>(TimelineData);
+  const [timelineItems, setTimelineItems] = useState<TimelineItem[]>(() =>
+    [...TimelineData].sort(sortTimelineNewestFirst)
+  );
   const constellationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const BIRTHDAY_MONTH = 11;
@@ -167,9 +217,7 @@ function App() {
           mergedById.set(String(remoteItem.id), remoteItem);
         }
 
-        const mergedItems = Array.from(mergedById.values()).sort(
-          (a, b) => Number(a.id) - Number(b.id)
-        );
+        const mergedItems = Array.from(mergedById.values()).sort(sortTimelineNewestFirst);
 
         if (mergedItems.length > 0) {
           setTimelineItems(mergedItems);
@@ -184,9 +232,16 @@ function App() {
     };
   }, [isUnlocked]);
 
-  const handleAddTimelineItem = async (newItem: NewTimelineItem) => {
+  const handleAddTimelineItem = async (newItem: Omit<NewTimelineItem, 'id'>) => {
     const saved = await createTimeLineItem(newItem);
-    setTimelineItems((prev) => [...prev, saved]);
+    const savedWithTimestamp: TimelineItemWithMeta = {
+      ...saved,
+      createdAt: (saved as TimelineItemWithMeta).createdAt ?? Date.now(),
+    };
+
+    setTimelineItems((prev) =>
+      [...prev, savedWithTimestamp].sort(sortTimelineNewestFirst)
+    );
   };
 
   useEffect(() => {
@@ -303,24 +358,6 @@ function App() {
           />
         </motion.div>
       )}
-
-     {/* Botón temporal de importación a Firestore (solo en DEV) */}
-      {/*{isUnlocked && import.meta.env.DEV && (
-        <button
-          type="button"
-          onClick={async () => {
-            const { default: migratedItems } = await import('./data/timeline-migrado.json');
-            const report = await importTimelineToFirestore(
-              migratedItems as TimelineItem[],
-              (curr, total, title) => console.log(`[Firestore ${curr}/${total}] ${title}`)
-            );
-            console.log('Importados:', report.imported, 'Errores:', report.errors);
-          }}
-          className="fixed bottom-4 left-4 z-50 px-3 py-2 rounded-lg bg-emerald-400 text-black text-xs font-bold shadow-lg cursor-pointer"
-        >
-          Importar 59 a Firestore
-        </button>
-      )}*/}
 
       {/* mensaje con estrellitas */}
       <AnimatePresence>

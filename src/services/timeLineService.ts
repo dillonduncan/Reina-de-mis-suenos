@@ -2,8 +2,6 @@ import {
   collection,
   getDocs,
   addDoc,
-  query,
-  orderBy,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import type { TimelineItem } from "../types";
@@ -12,16 +10,22 @@ const ITEMS_COLLECTION = "items";
 
 export type NewTimelineItem = Omit<TimelineItem, "id">;
 
-export async function fetchTimelineItems(): Promise<TimelineItem[]> {
-  const q = query(
-    collection(db, ITEMS_COLLECTION),
-    orderBy("createdAt", "desc"),
-  );
+export type TimelineItemRecord = TimelineItem & {
+  createdAt?: number;
+};
 
-  const snapshot = await getDocs(q);
+export async function fetchTimelineItems(): Promise<TimelineItemRecord[]> {
+  const snapshot = await getDocs(collection(db, ITEMS_COLLECTION));
 
   return snapshot.docs.map((docSnap) => {
     const data = docSnap.data();
+    const rawCreatedAt = data.createdAt;
+    const createdAt =
+      typeof rawCreatedAt === "number"
+        ? rawCreatedAt
+        : rawCreatedAt && typeof rawCreatedAt.toMillis === "function"
+          ? rawCreatedAt.toMillis()
+          : undefined;
 
     return {
       id: docSnap.id,
@@ -31,13 +35,14 @@ export async function fetchTimelineItems(): Promise<TimelineItem[]> {
       fullStory: String(data.fullStory ?? ""),
       imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
       videoUrl: data.videoUrl ? String(data.videoUrl) : undefined,
+      createdAt,
     };
   });
 }
 
 export async function createTimeLineItem(
   input: NewTimelineItem,
-): Promise<TimelineItem> {
+): Promise<TimelineItemRecord> {
   const createdAt = Date.now();
   const payload = {
     date: input.date.trim(),
@@ -51,7 +56,7 @@ export async function createTimeLineItem(
 
   const docRef = await addDoc(collection(db, ITEMS_COLLECTION), payload);
 
-  return{
+  return {
     id: docRef.id,
     date: payload.date,
     title: payload.title,
@@ -59,5 +64,6 @@ export async function createTimeLineItem(
     fullStory: payload.fullStory,
     imageUrl: payload.imageUrl ?? undefined,
     videoUrl: payload.videoUrl ?? undefined,
-  }
+    createdAt,
+  };
 }
